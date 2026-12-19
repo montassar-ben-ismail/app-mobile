@@ -10,6 +10,8 @@ import {
 
   TextInput,
 
+  TouchableOpacity,
+
   View,
 
 } from "react-native";
@@ -52,9 +54,21 @@ const messages = [
 
 ];
 
+import firebase from "../Config";
+import { useState } from "react";
+const database=firebase.database()
+const ref_All_Discutions=database.ref("All_Discussions")
 
 
-export default function Chat() {
+export default function Chat(props) {
+  const currentid=props.route.params.currentid
+  const secondid=props.route.params.secondid
+  const id_disc=currentid>secondid?currentid+secondid:secondid+currentid //si user1 et user2 il mait user2user1
+  const ref_OneDiscussion=ref_All_Discutions.child(id_disc)
+  const ref_Messagerie=ref_OneDiscussion.child("Messagerie")
+
+  const [unMessage,setUnMessage]=useState()
+
 
   return (
 
@@ -85,9 +99,10 @@ export default function Chat() {
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.messagesContent}
-        renderItem={() => (
-          <View>
-            <Text> mmsg</Text>
+        renderItem={({item}) => (
+          <View style={{borderWidth:1,margin:2}}>
+            <Text> {item.texte}</Text>
+            <Text> {item.heure}</Text>
           </View>
         )}
       />
@@ -96,14 +111,30 @@ export default function Chat() {
         <View style={styles.inputBox}>
           <Ionicons name="happy-outline" size={23} color="#C49A35" />
           <TextInput
+            onChangeText={(txt)=>{setUnMessage(txt)}}
             placeholder="Votre message..."
             placeholderTextColor="#999"
             style={styles.input}
           />
         </View>
-        <View style={styles.sendButton}>
+        <TouchableOpacity 
+          style={styles.sendButton}
+          onPress={()=>{
+            const key=ref_Messagerie.push().key
+            const ref_oneMessage=ref_Messagerie.child(key)
+            ref_oneMessage.set({
+              id:key,
+              type:"text",
+              valeur:unMessage,
+              time:new Date().toLocaleDateString(),
+              sender:currentid,
+              receiver:secondid,
+              //on peut ajouter la reaction sur le message
+            })
+          }}
+          >
           <Ionicons name="send" size={21} color="#FFFFFF" />
-        </View>
+        </TouchableOpacity>
       </View>
     </View>
   );
