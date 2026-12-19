@@ -1,70 +1,227 @@
+
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View,TextInput,Button, ImageBackground, BackHandler } from 'react-native';
+import { StyleSheet, Text, View, TextInput, Button, ImageBackground, BackHandler } from 'react-native';
 import SignUp from './SignUp';
 import Home from './Home';
 import firebase from "../Config"
 
-
 const auth=firebase.auth()
 
-
 export default function Auth(props) {
-  
-  var email,password;
+
+  var email="test@gmail.com"
+  var password="111111";
 
   return (
-    <ImageBackground source={require("../assets/background.jpg")} style={styles.container}>
-      <View style={{
-        borderWidth:1,
-        width:"98%",
-        alignItems:"center",
-        justifyContent:"center",
-        borderWidth:4,
-        borderRadius:10,
-        }}>
-        <Text 
-          style={{ 
-          fontWeight: "bold",
-          fontSize:32,
-          color:"rgb(25,78,78)",
-          backgroundColor:"red",
-          width:"100%",
-          textAlign:"center",
-       }}>
-        Bienvenue
-        </Text>
-        <TextInput placeholder="Email@site.com" style={styles.inputStyle} inputMode="email" onChangeText={(txt)=>{email=txt;}} ></TextInput>
-        <TextInput placeholder="*************" secureTextEntry={true} style={styles.inputStyle} onChangeText={(txt)=>{password=txt;}} ></TextInput>
+    <ImageBackground
+      source={require("../assets/background.jpg")}
+      style={styles.container}
+      imageStyle={styles.backgroundImage}
+    >
+      <View style={styles.overlay}>
+        <View style={styles.card}>
 
-        <Button title="Submit"
-            color={"green"}
-            onPress={()=>{
+          <View style={styles.header}>
+            <Text style={styles.title}>Bienvenue</Text>
+            <Text style={styles.subtitle}>
+              Connectez-vous à votre compte
+            </Text>
+          </View>
+
+          <View style={styles.form}>
+
+            <Text style={styles.label}>Email Address</Text>
+            <TextInput
+              placeholder="Email@site.com"
+              placeholderTextColor="#94A3B8"
+              style={styles.inputStyle}
+              inputMode="email"
+              onChangeText={(txt)=>{email=txt;}}
+            />
+
+            <Text style={styles.label}>Password</Text>
+            <TextInput
+              placeholder="*************"
+              placeholderTextColor="#94A3B8"
+              secureTextEntry={true}
+              style={styles.inputStyle}
+              onChangeText={(txt)=>{password=txt;}}
+            />
+
+            <View style={styles.buttonContainer}>
+
+              <View style={styles.submitButton}>
+                <Button
+                  title="Submit"
+                  color={"#FFFFFF"}
+                  onPress={()=>{
                     auth.signInWithEmailAndPassword(email,password)
-                    .then(()=>{props.navigation.navigate("Home")})
+                    .then(()=>{
+                      const UserID=auth.currentUser.uid
+                      props.navigation.navigate("Home",{UserID:UserID})
+                    })
                     .catch((err)=>{alert(err)})
-            }} ></Button>
-        <Button title="Exit" 
-            color={"green"} 
-            onPress={()=>{BackHandler.exitApp();}}></Button>
-        <Text onPress={()=>{ props.navigation.navigate("SignUp") }}>Créer nouveau compte</Text>
+                  }}
+                />
+              </View>
+
+              <View style={styles.exitButton}>
+                <Button
+                  title="Exit"
+                  color={"#243B60"}
+                  onPress={()=>{BackHandler.exitApp();}}
+                />
+              </View>
+
+            </View>
+
+          </View>
+
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              Don't have an account?
+            </Text>
+
+            <Text
+              style={styles.signupText}
+              onPress={()=>{ props.navigation.navigate("SignUp") }}
+            >
+              Create New Account
+            </Text>
+          </View>
+
         </View>
-      <StatusBar style="auto" />
+      </View>
+
+      <StatusBar style="light" />
     </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  inputStyle:{
-    width:"80%",
-    height:45,
-    borderWidth:1,
-    borderRadius:8,
-    margin:3
-  },
+
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: "center", //align horizontal
-    justifyContent: "center",//align vertical
+    alignItems: "center",
+    justifyContent: "center",
   },
+
+  backgroundImage: {
+    opacity: 0.35,
+  },
+
+  overlay: {
+    flex: 1,
+    width: "100%",
+    backgroundColor: "rgba(16,29,54,0.65)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+
+  card: {
+    width: "100%",
+    maxWidth: 430,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 24,
+    elevation: 8,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E5EAF2",
+  },
+
+  header: {
+    alignItems: "center",
+    marginBottom: 28,
+    backgroundColor: "#101D36",
+    padding: 25,
+    borderRadius: 18,
+    marginHorizontal: -24,
+    marginTop: -24,
+  },
+
+  title: {
+    fontSize: 30,
+    fontWeight: "bold",
+    color: "#FFFFFF",
+    textAlign: "center",
+    letterSpacing: 0.5,
+  },
+
+  subtitle: {
+    fontSize: 14,
+    color: "#B8C5D9",
+    marginTop: 9,
+    textAlign: "center",
+  },
+
+  form: {
+    width: "100%",
+  },
+
+  label: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#263B60",
+    marginBottom: 8,
+    marginTop: 5,
+  },
+
+  inputStyle: {
+    width: "100%",
+    height: 52,
+    borderWidth: 1,
+    borderColor: "#D6DFEB",
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    marginBottom: 18,
+    fontSize: 14,
+    color: "#101D36",
+    backgroundColor: "#F7F9FC",
+  },
+
+  buttonContainer: {
+    marginTop: 8,
+    gap: 12,
+  },
+
+  submitButton: {
+    backgroundColor: "#243B60",
+    borderRadius: 12,
+    overflow: "hidden",
+    paddingVertical: 4,
+  },
+
+  exitButton: {
+    backgroundColor: "#E8EDF6",
+    borderRadius: 12,
+    overflow: "hidden",
+    paddingVertical: 4,
+  },
+
+  footer: {
+    alignItems: "center",
+    marginTop: 25,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: "#E5EAF2",
+  },
+
+  footerText: {
+    fontSize: 13,
+    color: "#64748B",
+  },
+
+  signupText: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#243B60",
+    marginTop: 9,
+    padding: 5,
+  },
+
 });
