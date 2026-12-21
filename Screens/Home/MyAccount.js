@@ -1,5 +1,5 @@
-
-import { useState } from "react";
+import * as ImagePicker from "expo-image-picker";
+import { useEffect, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -10,31 +10,75 @@ import {
   ScrollView,
 } from "react-native";
 
-import firebase from "../../Config"
-const database=firebase.database()
-const ref_All_Accounts=database.ref("AllAccounts")
+import firebase from "../../Config";
+const database = firebase.database();
+const ref_All_Accounts = database.ref("AllAccounts");
 
 export default function MyAccount(props) {
-
-  const UserID=props.route.params.UserID
+  const UserID = props.route.params.UserID;
 
   const [Nom, setNom] = useState("Anonyme");
   const [Pseudo, setPseudo] = useState("Anonyme");
   const [Numero, setNumero] = useState("not givenr");
+  const [UrlImage, setUrlImage] = useState("");
+
+  useEffect(() => {
+    const ref_my_account = ref_All_Accounts.child(UserID);
+
+    ref_my_account.on("value", (snapshot) => {
+      const data = snapshot.val();
+      console.log(data);
+      setNom(data.Nom);
+      setPseudo(data.Pseudo);
+      setNumero(data.Numero);
+    });
+
+    return () => {
+      ref_my_account.off();
+    };
+  }, []);
+
+  const pickImage = async () => {
+    //prendre la permussion
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      alert("Permission required");
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      allowsEditing: false,
+      aspect: [4, 3],
+      quality: 1,
+    });
+    if (!result.canceled) {
+      const localUrl = result.assets[0].uri;
+      setUrlImage(localUrl);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      
       <View style={styles.header}>
         <Text style={styles.title}>My Account</Text>
-        <Text style={styles.subtitle}>
-          Manage your personal information
-        </Text>
+        <Text style={styles.subtitle}>Manage your personal information</Text>
       </View>
 
-      <TouchableOpacity style={styles.imageContainer}>
+      <TouchableOpacity
+        style={styles.imageContainer}
+        onPress={() => {
+          pickImage();
+        }}
+      >
         <Image
-          source={require("../../assets/profil.jpg")}
+          source={
+            UrlImage == ""
+              ? require("../../assets/profil.jpg")
+              : { uri: UrlImage }
+          }
           style={styles.image}
         />
       </TouchableOpacity>
@@ -46,7 +90,9 @@ export default function MyAccount(props) {
         <TextInput
           style={styles.input}
           value={Nom}
-          onChangeText={(txt) => { setNom(txt); }}
+          onChangeText={(txt) => {
+            setNom(txt);
+          }}
           placeholder="Enter your name"
           placeholderTextColor="#8493A8"
         />
@@ -55,7 +101,9 @@ export default function MyAccount(props) {
         <TextInput
           style={styles.input}
           value={Pseudo}
-          onChangeText={(txt) => { setPseudo(txt); }}
+          onChangeText={(txt) => {
+            setPseudo(txt);
+          }}
           placeholder="Enter your username"
           placeholderTextColor="#8493A8"
         />
@@ -64,25 +112,33 @@ export default function MyAccount(props) {
         <TextInput
           style={styles.input}
           value={Numero}
-          onChangeText={(txt) => { setNumero(txt); }}
+          onChangeText={(txt) => {
+            setNumero(txt);
+          }}
           placeholder="Enter your phone number"
           placeholderTextColor="#8493A8"
           keyboardType="phone-pad"
         />
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.saveButton}
-          onPress={()=>{
-              const ref_one_account=ref_All_Accounts.child(UserID)
-              ref_one_account.set({
+          onPress={() => {
+            const ref_one_account = ref_All_Accounts.child(UserID);
+            ref_one_account
+              .set({
                 UserID,
                 Nom,
                 Pseudo,
                 Numero,
               })
-              .then(()=>{alert("done")})
-              .catch(()=>{alert("problem")})
-            }}>
+              .then(() => {
+                alert("done");
+              })
+              .catch(() => {
+                alert("problem");
+              });
+          }}
+        >
           <Text style={styles.saveText}>Enregistrer</Text>
         </TouchableOpacity>
       </View>
@@ -90,7 +146,12 @@ export default function MyAccount(props) {
       <View style={styles.actionsContainer}>
         <Text style={styles.actionsTitle}>Account Settings</Text>
 
-        <TouchableOpacity style={styles.disconnectButton}>
+        <TouchableOpacity
+          style={styles.disconnectButton}
+          onPress={() => {
+            props.navigation.replace("Auth");
+          }}
+        >
           <Text style={styles.disconnectText}>Deconnect</Text>
         </TouchableOpacity>
 
@@ -98,13 +159,11 @@ export default function MyAccount(props) {
           <Text style={styles.deleteText}>Delete account</Text>
         </TouchableOpacity>
       </View>
-
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flexGrow: 1,
     backgroundColor: "#F1F4F9",
@@ -258,5 +317,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
-
 });
