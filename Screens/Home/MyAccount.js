@@ -8,11 +8,13 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
+  Alert,
 } from "react-native";
 
 import firebase from "../../Config";
 const database = firebase.database();
 const ref_All_Accounts = database.ref("AllAccounts");
+const ref_All_Discussions=database.ref("All_Discussions");
 
 export default function MyAccount(props) {
   const UserID = props.route.params.UserID;
@@ -28,9 +30,12 @@ export default function MyAccount(props) {
     ref_my_account.on("value", (snapshot) => {
       const data = snapshot.val();
       console.log(data);
+      if(data){
       setNom(data.Nom);
       setPseudo(data.Pseudo);
       setNumero(data.Numero);
+      }
+      
     });
 
     return () => {
@@ -155,7 +160,45 @@ export default function MyAccount(props) {
           <Text style={styles.disconnectText}>Deconnect</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.deleteButton}>
+        <TouchableOpacity 
+          style={styles.deleteButton}          
+          onPress={()=>{
+            Alert.alert(
+              "Supprimer le compte",
+              "Cette action est irreversible. voulez vous supprimer votre compte?",
+              [
+                {text: "Annuler",style:"cancel"},
+                {
+                  text:"Supprimer",
+                  style:"destructive",
+                  onPress: async () =>{
+                    try{
+                      await ref_All_Accounts.child(UserID).remove()
+
+                      const snapshoot= await ref_All_Discussions.once("value")
+                      const suppressions=[]
+                      snapshoot.forEach((discussion)=>{
+                        const key=discussion.key
+                        if(key.startsWith(UserID) || key.endsWith(UserID)){
+                          suppressions.push(discussion.ref.remove())
+                        }
+                      })
+                      //supp tous les discution de ce utilisateur
+                      await Promise.all(suppressions)
+
+                      //supp le compte dans firebase
+                      await firebase.auth().currentUser.delete()
+                      props.navigation.replace("Auth")
+                    }catch(error){
+                      alert(error.message)
+                    }
+                  }
+                }
+              ]
+
+            )
+          }}
+        >
           <Text style={styles.deleteText}>Delete account</Text>
         </TouchableOpacity>
       </View>
